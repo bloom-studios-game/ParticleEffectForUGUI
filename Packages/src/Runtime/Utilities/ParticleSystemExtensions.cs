@@ -181,6 +181,51 @@ namespace Coffee.UIParticleInternal
             return null;
         }
 
+        /// <summary>
+        /// Returns the topmost emitter in the list whose sub-emitter tree contains this ParticleSystem, or itself.
+        /// </summary>
+        public static ParticleSystem GetRootEmitter(this ParticleSystem self, List<ParticleSystem> list)
+        {
+            if (self == null || list == null) return self;
+
+            // Bound the walk by the list size in case sub-emitters refer to each other in a loop.
+            var root = self;
+            for (var i = 0; i < list.Count; i++)
+            {
+                var parent = root.GetMainEmitter(list);
+                if (parent == null) break;
+                root = parent;
+            }
+
+            return root;
+        }
+
+        /// <summary>
+        /// Returns true if this ParticleSystem or any system in its sub-emitter tree has a particle.
+        /// </summary>
+        public static bool HasParticlesInTree(this ParticleSystem self)
+        {
+            return HasParticlesInTree(self, 0);
+        }
+
+        private static bool HasParticlesInTree(ParticleSystem self, int depth)
+        {
+            if (self == null) return false;
+            if (0 < self.particleCount) return true;
+
+            // Bound the depth in case sub-emitters refer to each other in a loop.
+            var subEmitters = self.subEmitters;
+            if (!subEmitters.enabled || 16 <= depth) return false;
+
+            var count = subEmitters.subEmittersCount;
+            for (var i = 0; i < count; i++)
+            {
+                if (HasParticlesInTree(subEmitters.GetSubEmitterSystem(i), depth + 1)) return true;
+            }
+
+            return false;
+        }
+
         public static bool IsSubEmitterOf(this ParticleSystem self, ParticleSystem parent)
         {
             if (self == null || parent == null) return false;

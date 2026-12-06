@@ -44,6 +44,7 @@ namespace Coffee.UIExtensions
         private bool _preWarm;
         private ParticleSystemRenderer _renderer;
         private ParticleSystem _mainEmitter;
+        private ParticleSystem _rootEmitter;
 
         public override Texture mainTexture => _isTrail ? null : _particleSystem.GetTextureForSprite();
 
@@ -118,6 +119,7 @@ namespace Coffee.UIExtensions
             _particleSystem = null;
             _renderer = null;
             _mainEmitter = null;
+            _rootEmitter = null;
             if (0 <= index)
             {
                 _index = index;
@@ -236,7 +238,8 @@ namespace Coffee.UIExtensions
             return _modifiedMaterial;
         }
 
-        public void Set(UIParticle parent, ParticleSystem ps, bool isTrail, ParticleSystem mainEmitter)
+        public void Set(UIParticle parent, ParticleSystem ps, bool isTrail, ParticleSystem mainEmitter,
+            ParticleSystem rootEmitter)
         {
             if (parent == null || ps == null ||
                 !ps.TryGetComponent<ParticleSystemRenderer>(out var particleRenderer) || particleRenderer == null)
@@ -284,6 +287,7 @@ namespace Coffee.UIExtensions
             _prevCanvasScale = canvas ? canvas.scaleFactor : 1f;
             _delay = true;
             _mainEmitter = mainEmitter;
+            _rootEmitter = rootEmitter;
 
             canvasRenderer.SetTexture(null);
 
@@ -299,7 +303,7 @@ namespace Coffee.UIExtensions
                 || !canvasRenderer || !canvas || !bakeCamera
                 || _parent.meshSharing == UIParticle.MeshSharing.Replica
                 || !transform.lossyScale.GetScaled(_parent.scale3DForCalc).IsVisible() // Scale is not visible.
-                || (!_particleSystem.IsAlive() && !_particleSystem.isPlaying) // No particle.
+                || IsFinished(_particleSystem, _rootEmitter) // No particle, and no more to come.
                 || (_isTrail && !_particleSystem.trails.enabled) // Trail, but it is not enabled.
             )
             {
@@ -520,6 +524,19 @@ namespace Coffee.UIExtensions
             }
 
             Profiler.EndSample();
+        }
+
+        /// <summary>
+        /// Returns true if the ParticleSystem has no particles and will not emit any more.
+        /// </summary>
+        internal static bool IsFinished(ParticleSystem particleSystem, ParticleSystem rootEmitter)
+        {
+            if (!particleSystem.IsAlive() && !particleSystem.isPlaying) return true;
+
+            // UIParticle simulates sub-emitters through their root emitter and leaves them paused, so they never reach
+            // the stopped state, and IsAlive() stays true for them and for the root after the last particle is gone.
+            // Once the root emitter has stopped and no system in its tree has a particle, nothing can emit any more.
+            return rootEmitter && rootEmitter.isStopped && !rootEmitter.HasParticlesInTree();
         }
 
         public override void SetMaterialDirty()

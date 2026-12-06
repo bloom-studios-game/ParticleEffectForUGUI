@@ -693,12 +693,13 @@ namespace Coffee.UIExtensions
                 if (ps == null) continue;
 
                 var mainEmitter = ps.GetMainEmitter(particleSystems);
-                GetRenderer(j++).Set(this, ps, false, mainEmitter);
+                var rootEmitter = ps.GetRootEmitter(particleSystems);
+                GetRenderer(j++).Set(this, ps, false, mainEmitter, rootEmitter);
 
                 // If the trail is enabled, set it additionally.
                 if (ps.trails.enabled)
                 {
-                    GetRenderer(j++).Set(this, ps, true, mainEmitter);
+                    GetRenderer(j++).Set(this, ps, true, mainEmitter, rootEmitter);
                 }
             }
         }
