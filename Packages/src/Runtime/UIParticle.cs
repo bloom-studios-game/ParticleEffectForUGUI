@@ -554,6 +554,26 @@ namespace Coffee.UIExtensions
         }
 
         /// <summary>
+        /// Build the renderers for the ParticleSystems ahead of time, without playing them.
+        /// Otherwise they are built when this component is enabled, which costs a frame on the frame the effect starts.
+        /// Call this while loading, for example on an effect whose GameObject stays inactive until it plays.
+        /// Does nothing while this component is active and enabled, as the renderers are built already.
+        /// </summary>
+        public void WarmUp()
+        {
+            if (isActiveAndEnabled) return;
+
+            if (0 < particles.Count)
+            {
+                RefreshParticles(particles);
+            }
+            else
+            {
+                RefreshParticles();
+            }
+        }
+
+        /// <summary>
         /// Get all base materials to render.
         /// </summary>
         public void GetMaterials(List<Material> result)
