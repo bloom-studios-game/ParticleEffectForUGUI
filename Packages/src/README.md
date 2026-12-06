@@ -262,6 +262,11 @@ in Mesh Sharing mode, a replica does not report the primary's state.
 `ParticleSystem.isPlaying` alone is not reliable for UIParticle's manually
 simulated systems.
 
+UIParticle builds its renderers when it is enabled, which can cause a hitch on
+the frame an effect starts. For an effect whose GameObject stays inactive until
+it plays, call `uiParticle.WarmUp()` while loading to build the renderers ahead
+of time without playing the effect.
+
 See [Usage Notes](#usage-notes) for simulation-space and emission limitations.
 
 <br><br>
